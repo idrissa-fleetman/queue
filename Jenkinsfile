@@ -1,4 +1,3 @@
-
 pipeline {
     agent any
 
@@ -6,28 +5,36 @@ pipeline {
         stage('Preparation') {
             steps {
                 checkout scm
-                sh 'git rev-parse --short HEAD > commit_id'
                 script {
-                    env.COMMIT_ID = readFile('commit_id').trim()
+                    env.COMMIT_ID = sh(
+                        script: 'git rev-parse --short HEAD',
+                        returnStdout: true
+                    ).trim()
                 }
             }
         }
 
-        stage('Image Build') {
+        stage('Image Build and Push') {
             steps {
-                echo "Building docker image..."
-                sh "docker build -t idrissakeitaa/queue:${COMMIT_ID} ./"
-                echo "Build complete"
-                sh "docker push idrissakeitaa/queue:${COMMIT_ID}"
-                echo "Push complete"
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub-credentials',
+                    usernameVariable: 'DOCKER_USER',
+                    passwordVariable: 'DOCKER_PASS'
+                )]) {
+                    sh '''
+                        echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
+                        docker build -t "$DOCKER_USER/queue:$COMMIT_ID" .
+                        docker push "$DOCKER_USER/queue:$COMMIT_ID"
+                        docker logout
+                    '''
+                }
             }
         }
 
         stage('Deploy') {
             steps {
-                echo "Deploying to Kubernetes"
-                sh "kubectl get all"
-                echo "Deployment stage reached"
+                echo 'Deploying to Kubernetes'
+                sh 'kubectl get all'
             }
         }
     }
