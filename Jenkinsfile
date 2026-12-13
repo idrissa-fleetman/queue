@@ -32,10 +32,13 @@ pipeline {
         }
 
         stage('Deploy') {
-            steps {
-                echo 'Deploying to Kubernetes'
-                sh 'kubectl get all'
-            }
+    steps {
+        withEnv(["KUBECONFIG=/var/jenkins_home/kube/config"]) {
+            sh '''
+                kubectl set image deployment/queue queue=idrissakeitaa/queue:$COMMIT_ID -n default
+                kubectl rollout status deployment/queue -n default
+            '''
         }
     }
+}
 }
