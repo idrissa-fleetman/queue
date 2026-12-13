@@ -45,7 +45,7 @@ pipeline {
     }
 }
 1~yu_hj
-yjhjhtdfcgfrhtjnytgjnyhgykj,ytgytgh
+
 pipeline {
     agent any
 
